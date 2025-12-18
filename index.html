@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Information Theory & Cryptography Quiz</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .quiz-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            min-height: 400px;
+        }
+        .question {
+            margin-bottom: 25px;
+        }
+        .question h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+            line-height: 1.4;
+        }
+        .variant {
+            margin: 10px 0;
+            padding: 12px 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        .variant:hover {
+            background-color: #e9ecef;
+            transform: translateX(5px);
+        }
+        .variant.selected {
+            background-color: #d4edda;
+            border-color: #28a745;
+        }
+        .variant.correct {
+            background-color: #d4edda;
+            border-color: #28a745;
+            position: relative;
+        }
+        .variant.correct::after {
+            content: "✓";
+            color: #28a745;
+            font-weight: bold;
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .variant.incorrect {
+            background-color: #f8d7da;
+            border-color: #dc3545;
+            position: relative;
+        }
+        .variant.incorrect::after {
+            content: "✗";
+            color: #dc3545;
+            font-weight: bold;
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            display: none;
+        }
+        .controls {
+            margin-top: 25px;
+            text-align: center;
+        }
+        button {
+            padding: 12px 25px;
+            margin: 0 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .progress {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .progress-bar {
+            height: 8px;
+            background-color: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: #28a745;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .question-counter {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        .feedback {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+            font-weight: bold;
+        }
+        .feedback.correct {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .feedback.incorrect {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .next-btn {
+            background-color: #28a745;
+        }
+        .next-btn:hover {
+            background-color: #218838;
+        }
+        .score-display {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-top: 10px;
+        }
+        .current-score {
+            color: #007bff;
+        }
+        .final-results {
+            text-align: center;
+            padding: 30px;
+        }
+        .final-score {
+            font-size: 48px;
+            font-weight: bold;
+            color: #28a745;
+            margin: 20px 0;
+        }
+        .restart-btn {
+            background-color: #6c757d;
+            margin-top: 20px;
+        }
+        .restart-btn:hover {
+            background-color: #5a6268;
+        }
+        .shuffle-info {
+            color: #666;
+            font-size: 12px;
+            text-align: center;
+            margin-top: 10px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <div class="progress">
+            <div class="question-counter">Question <span id="currentQuestion">1</span> of <span id="totalQuestions">0</span></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="score-display">Score: <span class="current-score" id="currentScore">0</span></div>
+            <div class="shuffle-info" id="shuffleInfo">Questions and answers are randomized on each visit</div>
+        </div>
+        
+        <div id="questionArea"></div>
+        
+        <div class="feedback" id="feedback"></div>
+        
+        <div class="controls" id="controls">
+            <button onclick="checkAnswer()" id="checkBtn">Check Answer</button>
+            <button onclick="nextQuestion()" id="nextBtn" class="next-btn" style="display: none;">Next Question</button>
+        </div>
+        
+        <div class="results" id="results">
+            <div class="final-results">
+                <h2>Quiz Completed!</h2>
+                <div class="final-score" id="finalScore">0%</div>
+                <p>You answered <strong><span id="correctCount">0</span> out of <span id="totalCount">0</span></strong> questions correctly.</p>
+                <p id="finalMessage"></p>
+                <button onclick="restartQuiz()" class="restart-btn">Restart Quiz</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Данные вопросов из PDF
+        const questionsText = `<question>A codeword of the Hamming code consists of ______ and ______ bits.
+<variant>data; parity
+<variant>with errors; without errors
+<variant>allowable; not allowable
+<variant>none of the given
+
+<question>ASCII code is a
+<variant>Fixed length code
+<variant>Error-correction code
+<variant>Variable length code
+<variant>None of the given
+
+<question>By the Bayes' rule for conditional entropy \( H(Y|X) = \ldots \)
+<variant>\( H(X|Y) - H(X) + H(Y) \)
+<variant>\( H(X|Y) - H(X) \)
+<variant>\[ [P(A)] / P(B) \]
+<variant>\( H(X|Y) + H(Y) \)
+
+<question>By the Bayes' theorem ...
+<variant>\( P(A|B) = [P(B|A)][P(A)] / P(B) \)
+<variant>\( P(A|B) = [P(B|A)][P(A)] * P(B) \)
+<variant>\( P(B|A) = P(A \text{ and } B)/P(A) \)
+<variant>\( P(B|A) = P(A \text{ and } B)*P(A) \)
+
+<question>By the Chain rule \( H(X,Y) = H(Y|X) + \ldots \)
+<variant>\( H(X) \)
+<variant>\( H(Y|X) \)
+<variant>\( H(Y) \)
+<variant>\( H(X|Y) \)
+
+<question>By the Hartley's formula the entropy \( H = \ldots \)
+<variant>\( H = \log m \)
+<variant>\( H = -\sum (p_i/\log p_i) \)
+<variant>\( H = -\sum (p_i*\log p_i) \)
+<variant>\( H = -\sum (\log p_i) \)
+
+<question>By the property of joint entropy \( H(X,Y) <= ... \)
+<variant>\( H(X) + H(Y) \)
+<variant>\( H(Y) \)
+<variant>None of the given
+<variant>\( H(X) \)
+
+<question>By the property of joint entropy \( H(X,Y) \) ...
+<variant>\( H(X,Y) >= H(X) \) and \( H(X,Y) >= H(Y) \)
+<variant>\( H(X,Y) <= H(X) \) and \( H(X,Y) >= H(Y) \)
+<variant>\( H(X,Y) >= H(X) \) and \( H(X,Y) <= H(Y) \)
+<variant>\( H(X,Y) >= H(X) + H(Y) \)
+
+<question>By the Shannon's formula the amount of information I = ...
+<variant>\( H = -n * \sum (p_i*\log p_i) \)
+<variant>\( H = -n * \sum (\log p_i) \)
+<variant>\( H = -n * \sum p_i \)
+<variant>\( H = -n * \sum (p_i/\log p_i) \)
+
+<question>By the Shannon's formula the entropy \( H = ... \)
+<variant>\( H = -\sum (p_i*\log p_i) \)
+<variant>\( H = -\sum p_i \)
+<variant>\( H = -\sum (\log p_i) \)
+<variant>\( H = -\sum (p_i/\log p_i) \)
+
+<question>Conditional entropy \( H(Y|X) \) lies between
+<variant>0 and \( H(Y) \)
+<variant>-\( H(Y) \) and \( H(Y) \)
+<variant>-\( H(Y) \) and 0
+<variant>0 and 1
+
+<question>Convert the message into a signal suitable for transmission over the channel of communication, referred to as ...
+<variant>Encoding
+<variant>Redundancy
+<variant>Decoding
+<variant>Entropy
+
+<question>Hamming distance can easily be found with …
+<variant>XOR operation
+<variant>OR operation
+<variant>XNOR operation
+<variant>AND operation
+
+<question>Noise affects …
+<variant>channel
+<variant>Transmitter
+<variant>Receiver
+<variant>information source
+
+<question>Shannon-Fano and Huffman codes are an encoding algorithms used for
+<variant>lossless data compression
+<variant>error correction
+<variant>lossy data compression
+<variant>error detection
+
+<question>Specify the formula to find the amount of information if events have different probabilities.
+<variant>Shannon's formula
+<variant>Fano's formula
+<variant>Hartley's formula
+<variant>Bayes' formula
+
+<question>Specify the formula to find the amount of information if events have the same probabilities.
+<variant>Hartley's formula
+<variant>Fano's formula
+<variant>Shannon's formula
+<variant>Bayes' formula
+
+<question>Suppose the letters a, b, c, d, e, f have probabilities 1/2, 1/4, 1/8, 1/16, 1/32, 1/32 respectively. Which of the following is the Huffman code for the letter a, b, c, d, e, f?
+<variant>0, 10, 110, 1110, 11110, 11111
+<variant>110, 100, 010, 000, 001, 111
+<variant>11, 10, 01, 001, 0001, 0000
+<variant>11, 10, 011, 010, 001, 000
+
+<question>The basic idea behind Shannon-Fano coding is to
+<variant>compress data by using fewer bits to encode more frequently occuring characters
+<variant>compress data by using fewer bits to encode fewer frequently occuring characters
+<variant>compress data by using more bits to encode more frequently occuring characters
+<variant>expand data by using fewer bits to encode more frequently occuring characters
+
+<question>The Hamming code is a method of ______.
+<variant>Error control coding
+<variant>Optimal coding
+<variant>None of the above
+<variant>All of the above
+
+<question>The Hamming distance between "make" and "made" is
+<variant>1
+<variant>4
+<variant>3
+<variant>impossible to detect
+
+<question>The Hamming distance between "push" and "pull" is
+<variant>2
+<variant>0
+<variant>4
+<variant>impossible to detect
+
+<question>What is the first step of Shannon-Fano algorithm?
+<variant>Characters of the original alphabet are sleted in descending order of probability.
+<variant>Letters divided to the two subsets so that the overall probability of these subsets were about equal.
+<variant>For all characters (letters) of the top subset assign a code element 1, and for characters of the lower subset the 0 code.
+<variant>For all characters (letters) of the top subset assign a code element 0, and for characters of the lower subset the 1 code.
+
+<question>What is the sample space of one dice roll?
+<variant>{1,2,3,4,5,6}
+<variant>{1,3,5}
+<variant>{2,4,6}
+<variant>{1,2,3,4,5,6,7,8,9,10,11,12}
+
+<question>The study of encryption and decryption techniques
+<variant>Cryptography
+<variant>Cryptanalysis
+<variant>Cryptology
+<variant>Information theory
+
+<question>According to Kerckhoff's Principle, which part of a cryptographic system must remain secret to ensure security?
+<variant>The key
+<variant>The coding scheme
+<variant>The communication protocol
+<variant>The encryption algorithm
+
+<question>What is another name for Kerckhoff's Principle
+<variant>Shannon's Maxim
+<variant>The Interaction Routine
+<variant>Information Asymmetry
+<variant>Advanced Persistent Threat
+
+<question>Which of the following is typically known by an attacker under Kerckhoff's Principle?
+<variant>The key length and how the key is used
+<variant>The plaintext message before encryption
+<variant>The specific value of the secret key
+<variant>The password to Bob's private computer
+
+<question>In contrast to Kerckhoffs' principle, what does the 'Security by Obscurity' approach primarily rely on?
+<variant>The attacker's lack of knowledge regarding the algorithm or system execution.
+<variant>Publicly available descriptions of proprietary protocols.
+<variant>The strength and length of a secret key.
+<variant>The use of advanced persistent threats to protect the system.
+
+<question>What is the primary focus of steganography compared to general security by obscurity?
+<variant>Concealing the very presence of a message.
+<variant>Making the ciphertext look like gibberish to the attacker.
+<variant>Increasing the mathematical complexity of the encryption.
+<variant>Sharing the concealment method with the public.
+
+<question>Which of the following is an example of ancient steganography?
+<variant>Hiding messages on a messenger's head beneath regrown hair.
+<variant>Using the Caesar Cipher to shift letters.
+<variant>Sending a message through an encrypted proprietary protocol.
+<variant>Applying Kerckhoffs' principle to open systems.
+
+<question>In the digital context, how can messages be hidden within image files using steganography?
+<variant>By using the least significant bits of the image or source files.
+<variant>By deleting the source files entirely.
+<variant>By increasing the resolution of the image.
+<variant>By making the description of the protocol publicly available.
+
+<question>In Cryptography terminology, the original text is known as ...
+<variant>Plaintext
+<variant>Encrypt
+<variant>Key
+<variant>Cipher
+<variant>Ciphertext
+
+<question>In Cryptography terminology, the coded message is known as ...
+<variant>Ciphertext
+<variant>Encrypt
+<variant>Key
+<variant>Plaintext
+
+<question>If a vertex in a graph has no incident edges and is not connected to anything, what is it formally called?
+<variant>An isolated vertex
+<variant>A zero-vertex
+<variant>A singular vertex
+<variant>A leaf vertex
+
+<question>What is the degree of every vertex in a standard 'cycle' graph?
+<variant>2
+<variant>1
+<variant>3
+<variant>4
+<variant>It depends on the number of vertices in the cycle.
+
+<question>If every single vertex in a graph has a degree of exactly 'k', what is the graph called?
+<variant>A k-regular graph
+<variant>A k-incident graph
+<variant>A k-complement graph
+<variant>A complete graph
+
+<question>How is the 'Complement' of a graph G (denoted as \(\tilde{G}\)) defined?
+<variant>It is a graph where an edge exists between two vertices if and only if that edge DOES NOT exist in G.
+<variant>It is a graph with the same vertices that contains only the isolated vertices of G.
+<variant>It is a graph where every vertex has a degree of zero.
+<variant>It is a graph with different vertices but the same number of edges as G.
+
+<question>In the context of directed graphs, what is the primary difference between using curly brackets {u, v} and round brackets {u, v} to denote an edge?
+<variant>Curly brackets denote a set where order doesn't matter, while round brackets indicate a specific direction from u to v.
+<variant>Curly brackets denote that the vertices must be connected to themselves, while round brackets do not.
+<variant>Round brackets are used for social networks, while curly brackets are used for physical maps.
+<variant>There is no difference; both notations can be used interchangeably in directed graphs.
+
+<question>If a directed edge is drawn from vertex u to vertex v, how are the roles of u and v formally described?
+<variant>u is the tail and v is the head.
+<variant>u and v are both considered heads of the edge.
+<variant>u is the head and v is the tail.
+<variant>u is the origin and v is the incident.
+
+<question>Which of the following is NOT allowed when using AI tools, regardless of the use level?
+<variant>Entering another person's personal details
+<variant>Using AI to brainstorm initial topics or create a rough outline for a project.
+<variant>Employing AI to check for grammatical errors or to improve the clarity of your original writing.
+<variant>Using AI to summarize a long research paper to better understand the core arguments.
+
+<question>What is defined as a group of objects
+<variant>Set
+<variant>Union
+<variant>Complement
+<variant>Subset
+<variant>Partition
+
+<question>Set A and Set B are given. The term which includes objects in the set A, objects in the set B and objects in both sets A and B.
+<variant>Union
+<variant>Intersection
+<variant>Negation
+<variant>Group
+
+<question>A shorthand way of saying A and B.
+<variant>A∩B
+<variant>A/B
+<variant>A∪B
+<variant>Ab
+<variant>A*B
+
+<question>A shorthand way of saying when set A does not occur
+<variant>Complement
+<variant>A-
+<variant>-A
+<variant>Union
+<variant>Intersection
+
+<question>There are three closed doors. A car has been placed behind one of the doors at random; there are goats behind the other two doors (assume that you prefer the car to the goat). You pick a door; say, for the purpose of this example, you pick Door 1. Host, who knows where the car is, then opens up Door 2 to reveal a goat (importantly, Host will always open a door with a goat, and if you pick the door with the car so that the other two doors have goats behind them, he will select one of the goat doors to open with equal probabilities). He then offers you the option to stay with Door 1 or switch to Door 3. Should you switch doors? What does this problem refer to?
+<variant>Monty Hall problem
+<variant>Bayes' theorem
+<variant>The Birthday Problem
+<variant>Gambler's Ruin
+<variant>Conditional Probability
+
+<question>Measure of information
+<variant>Bit
+<variant>Byte
+<variant>Second
+<variant>Kilobyte
+<variant>Meter`;
+
+        // Функция для перемешивания массива (алгоритм Фишера-Йетса)
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // Parse questions into an array
+        function parseQuestions() {
+            const questions = [];
+            const lines = questionsText.split('\n');
+            let currentQuestion = null;
+
+            for (let line of lines) {
+                line = line.trim();
+                if (line.startsWith('<question>')) {
+                    if (currentQuestion) {
+                        questions.push(currentQuestion);
+                    }
+                    currentQuestion = {
+                        text: line.replace('<question>', '').trim(),
+                        variants: [],
+                        originalCorrectAnswer: 0, // Исходный правильный ответ (первый вариант)
+                        correctAnswer: 0, // После перемешивания будет новый индекс
+                        userAnswer: null,
+                        isCorrect: false
+                    };
+                } else if (line.startsWith('<variant>')) {
+                    if (currentQuestion) {
+                        const variantText = line.replace('<variant>', '').trim();
+                        currentQuestion.variants.push(variantText);
+                    }
+                }
+            }
+            
+            // Add the last question
+            if (currentQuestion) {
+                questions.push(currentQuestion);
+            }
+            
+            return questions;
+        }
+
+        // Перемешиваем вопросы и варианты ответов
+        function shuffleQuestionsAndAnswers() {
+            let questions = parseQuestions();
+            
+            // 1. Перемешиваем порядок вопросов
+            questions = shuffleArray(questions);
+            
+            // 2. Для каждого вопроса перемешиваем варианты ответов
+            questions.forEach(question => {
+                // Сохраняем правильный текст ответа
+                const correctAnswerText = question.variants[question.originalCorrectAnswer];
+                
+                // Перемешиваем варианты
+                const shuffledVariants = shuffleArray(question.variants);
+                
+                // Находим новый индекс правильного ответа
+                const newCorrectIndex = shuffledVariants.findIndex(variant => variant === correctAnswerText);
+                
+                // Обновляем вопрос
+                question.variants = shuffledVariants;
+                question.correctAnswer = newCorrectIndex;
+            });
+            
+            return questions;
+        }
+
+        // Используем перемешанные вопросы
+        let questions = shuffleQuestionsAndAnswers();
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+
+        // Initialize the quiz
+        function initQuiz() {
+            document.getElementById('totalQuestions').textContent = questions.length;
+            showQuestion(currentQuestionIndex);
+            updateProgress();
+        }
+
+        function showQuestion(index) {
+            const question = questions[index];
+            const questionArea = document.getElementById('questionArea');
+            
+            questionArea.innerHTML = `
+                <div class="question">
+                    <h3>${question.text}</h3>
+                    ${question.variants.map((variant, i) => `
+                        <div class="variant" data-index="${i}" onclick="selectVariant(${i})">
+                            ${variant}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            document.getElementById('currentQuestion').textContent = index + 1;
+            document.getElementById('currentScore').textContent = score;
+            
+            // Reset controls
+            document.getElementById('checkBtn').style.display = 'inline-block';
+            document.getElementById('nextBtn').style.display = 'none';
+            document.getElementById('feedback').style.display = 'none';
+            document.getElementById('feedback').className = 'feedback';
+            
+            isAnswered = false;
+        }
+
+        function selectVariant(index) {
+            if (isAnswered) return;
+            
+            const variants = document.querySelectorAll('.variant');
+            variants.forEach(v => v.classList.remove('selected'));
+            variants[index].classList.add('selected');
+            
+            questions[currentQuestionIndex].userAnswer = index;
+        }
+
+        function checkAnswer() {
+            if (isAnswered) return;
+            
+            const question = questions[currentQuestionIndex];
+            if (question.userAnswer === null) {
+                alert('Please select an answer first!');
+                return;
+            }
+            
+            isAnswered = true;
+            const variants = document.querySelectorAll('.variant');
+            const feedback = document.getElementById('feedback');
+            
+            // Mark correct and incorrect answers
+            variants.forEach((variant, index) => {
+                if (index === question.correctAnswer) {
+                    variant.classList.add('correct');
+                } else if (index === question.userAnswer && index !== question.correctAnswer) {
+                    variant.classList.add('incorrect');
+                }
+            });
+            
+            // Check if answer is correct
+            const isCorrect = question.userAnswer === question.correctAnswer;
+            question.isCorrect = isCorrect;
+            
+            if (isCorrect) {
+                score++;
+                feedback.textContent = '✓ Correct! Well done!';
+                feedback.className = 'feedback correct';
+            } else {
+                feedback.textContent = '✗ Incorrect. The correct answer is highlighted in green.';
+                feedback.className = 'feedback incorrect';
+            }
+            
+            feedback.style.display = 'block';
+            
+            // Update score display
+            document.getElementById('currentScore').textContent = score;
+            
+            // Show next button
+            document.getElementById('checkBtn').style.display = 'none';
+            document.getElementById('nextBtn').style.display = 'inline-block';
+            
+            // Update progress
+            updateProgress();
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            
+            if (currentQuestionIndex < questions.length) {
+                showQuestion(currentQuestionIndex);
+            } else {
+                showFinalResults();
+            }
+            
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestionIndex) / questions.length) * 100;
+            document.getElementById('progressFill').style.width = `${progress}%`;
+        }
+
+        function showFinalResults() {
+            const quizContainer = document.querySelector('.quiz-container');
+            const percentage = Math.round((score / questions.length) * 100);
+            
+            let message = '';
+            if (percentage >= 90) {
+                message = "Excellent! You have outstanding knowledge of Information Theory & Cryptography!";
+            } else if (percentage >= 70) {
+                message = "Good job! You have a solid understanding of the concepts.";
+            } else if (percentage >= 50) {
+                message = "Fair. Consider reviewing the topics you missed.";
+            } else {
+                message = "You might want to study more before taking this quiz again.";
+            }
+            
+            quizContainer.innerHTML = `
+                <div class="final-results">
+                    <h2>Quiz Completed!</h2>
+                    <div class="final-score">${percentage}%</div>
+                    <p>You answered <strong>${score} out of ${questions.length}</strong> questions correctly.</p>
+                    <p id="finalMessage">${message}</p>
+                    <div style="margin: 30px 0; text-align: left;">
+                        <h3>Detailed Results:</h3>
+                        <div style="max-height: 300px; overflow-y: auto; margin-top: 15px;">
+                            ${questions.map((q, i) => `
+                                <div style="padding: 10px; margin: 5px 0; background-color: ${q.isCorrect ? '#d4edda' : '#f8d7da'}; border-radius: 5px;">
+                                    <strong>Q${i + 1}:</strong> ${q.text}<br>
+                                    <span style="color: ${q.isCorrect ? '#28a745' : '#dc3545'};">
+                                        ${q.isCorrect ? '✓ Correct' : '✗ Incorrect'}
+                                    </span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <button onclick="restartQuiz()" class="restart-btn">Restart Quiz with New Random Order</button>
+                </div>
+            `;
+        }
+
+        function restartQuiz() {
+            // Полностью перемешиваем вопросы и ответы заново
+            questions = shuffleQuestionsAndAnswers();
+            
+            // Reset quiz state
+            currentQuestionIndex = 0;
+            score = 0;
+            isAnswered = false;
+            
+            // Reset all questions
+            questions.forEach(q => {
+                q.userAnswer = null;
+                q.isCorrect = false;
+            });
+            
+            // Restart the quiz
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('questionArea').style.display = 'block';
+            document.getElementById('controls').style.display = 'block';
+            document.getElementById('progress').style.display = 'block';
+            
+            showQuestion(currentQuestionIndex);
+            updateProgress();
+        }
+
+        // Initialize when page loads
+        window.onload = initQuiz;
+    </script>
+</body>
+</html>
